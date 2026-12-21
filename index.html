@@ -842,7 +842,8 @@ let tcd=0;
 function selfTravel(w){if(!S.unl||S.out||warping||w===S.world)return;const n=Date.now();if(n<tcd){toast("🛸 UFO laadt op... nog "+Math.ceil((tcd-n)/1000)+"s");return}tcd=n+10000;travel(w)}
 $("plb").onclick=e=>{const b=e.target.closest("[data-w]");if(!b)return;const w=+b.dataset.w;if(S.raid&&S.raid.w===w){rdOpen();return}if(S.unl&&w!==S.world)selfTravel(w)};
 /* raids */
-const isNk=i=>/^(nikes|nk[0-9]|antf|aqu|ter|ham|calc|lampx|shades|cap|chain|uni|w[0-9][a-z]|bin|fry)$/.test(i);
+function spelP(i){try{return WORLDS.some(w=>w.items.some(x=>x.id===i&&x.c==="SPELLETJES"))}catch(e){return false}}
+const isNk=i=>/^(nikes|nk[0-9]|antf|aqu|ter|ham|calc|lampx|shades|cap|chain|uni|w[0-9][a-z]|bin|fry)$/.test(i)||spelP(i);
 function raidLoot(w){const inv=w===S.world?S.inv:((S.stash[w]||{}).inv||[]);return inv.filter(i=>!isNk(i))}
 function steal(w){const n=raidLoot(w).length;if(w===S.world){S.inv=S.inv.filter(isNk);S.off=S.off.filter(x=>S.inv.includes(x))}else if(S.stash[w]){S.stash[w].inv=S.stash[w].inv.filter(isNk);S.stash[w].off=(S.stash[w].off||[]).filter(x=>S.stash[w].inv.includes(x))}S.anger=clamp(S.anger+10);toast("🧹 Spaceboeven zogen "+n+" spullen weg op "+WORLDS[w].n+"!");say("Mijn spullen!! Die klote stofzuigers!",4500);beep(150,.4);buzz([150,60,150]);save();render()}
 function rdOpen(){if(!S.raid)return;rdR();$("rd").style.display="flex"}
@@ -1306,7 +1307,7 @@ function live(){
     if(S.bribe>=bc){S.bribe-=bc;S.noise=50;S.ufoAt=0;S.warn=0;S.bail=now+4000;toast((S.helm?"🚓 Politie omgekocht met helm-korting! -":"💰 Politie/deurwaarders omgekocht! -")+bc+" smeergeld");say(T("bribe"),4500);buzz(60);window.xPol&&xPol("bribe")}
     else if(petGuard()){S.noise=60;S.warn=0;S.bail=now+4000;window.xPol&&xPol("pet")}
     else{S.bail=now+9000;S.take=now+5500;S.noise=45;S.ufoAt=0;S.anger=clamp(S.anger+30);S.warn=0;toast("🚨 POLITIE + DEURWAARDERS! Hou ze tegen of koop ze om!");say(T("bail"),5000);buzz([200,100,200]);window.xPol&&xPol("raid")}}
-   if(S.take&&now>S.take){S.take=0;{const keep=S.inv.filter(i=>/^(nikes|nk[0-9]|antf|aqu|ter|ham|calc|lampx|shades|cap|chain|uni|w[0-9][a-z]|bin|fry)$/.test(i));if(S.inv.length>keep.length){S.inv=keep;S.off=S.off.filter(x=>keep.includes(x));toast(keep.length?"Spullen weg! Alleen de nikies zaten in zijn zak.":"Al zijn spullen zijn weggehaald!")}else{const f=Math.min(S.coins,50);S.coins-=f;toast("Boete: -"+f+" munten")}}if(true){}else{const f=Math.min(S.coins,50);S.coins-=f;toast("Boete: -"+f+" munten")}}}
+   if(S.take&&now>S.take){S.take=0;{const keep=S.inv.filter(i=>/^(nikes|nk[0-9]|antf|aqu|ter|ham|calc|lampx|shades|cap|chain|uni|w[0-9][a-z]|bin|fry)$/.test(i)||spelP(i));if(S.inv.length>keep.length){S.inv=keep;S.off=S.off.filter(x=>keep.includes(x));toast(keep.length?"Spullen weg! Alleen de nikies zaten in zijn zak.":"Al zijn spullen zijn weggehaald!")}else{const f=Math.min(S.coins,50);S.coins-=f;toast("Boete: -"+f+" munten")}}if(true){}else{const f=Math.min(S.coins,50);S.coins-=f;toast("Boete: -"+f+" munten")}}}
   if(now<S.hcUntil){S.coins+=2;S.en=clamp(S.en-1);S.nau=clamp(S.nau+.5);S.anger=clamp(S.anger-2)}
   if(now<S.visit){S.anger=clamp(S.anger-1);S.hp=clamp(S.hp+.3);if(Math.random()<.5)S.coins++;if(S.mirFor!==S.visit&&now>S.visit-17000&&Math.random()<.25){S.mirFor=S.visit;S.mir=now+5000}}
   else if(!S.sleep&&now>S.nextVisit){S.visit=now+25000;S.nextVisit=now+120000+Math.random()*180000;S.petc=Math.floor(Math.random()*PAL.length);toast("🐾 Blobbie komt op bezoek!");say(T("visit"),5000);[392,523,659].forEach((f,i)=>setTimeout(()=>beep(f,.12),i*110))}
@@ -1380,7 +1381,7 @@ window.xPol=function(kind){
  const done=ms=>{tm=setTimeout(()=>{el.remove()},ms)};
  if(kind==="bribe"){m.textContent="💰 De politie krijgt smeergeld en druipt af...";el.classList.add("fled");el.querySelector(".xw").style.animation="none";done(2600);return}
  if(kind==="pet"){m.textContent="🐶 Je wezentje bijt ze weg! Grrr!";done(2600);setTimeout(()=>el.classList.add("fled"),1400);return}
- const inv=S.inv.filter(i=>!/^(nikes|nk[0-9]|antf|aqu|ter|ham|calc|lampx|shades|cap|chain|uni|w[0-9][a-z]|bin|fry)$/.test(i)),map=ITN();const end=S.take||Date.now()+5500;let n=0,need=8+2*kt(),won=0;
+ const inv=S.inv.filter(i=>!(/^(nikes|nk[0-9]|antf|aqu|ter|ham|calc|lampx|shades|cap|chain|uni|w[0-9][a-z]|bin|fry)$/.test(i)||spelP(i))),map=ITN();const end=S.take||Date.now()+5500;let n=0,need=8+2*kt(),won=0;
  m.textContent="🚨 Politie + deurwaarders komen je spullen halen!";
  b.innerHTML=`<button id="xtg">✋ HOU TEGEN 0/${need}</button><button class="r" id="xpay">🪙 BETAAL 80</button>`;
  const win=t=>{if(won)return;won=1;S.take=0;S.noise=45;toast(t);clearInterval(iv);b.innerHTML="";m.textContent="💪 "+t;el.classList.add("fled");beep(880,.15);save();done(1800)};
@@ -3222,6 +3223,30 @@ put();setTimeout(put,500);
 const fix=t=>typeof t==="string"?t.replace(/Blobbie/g,"Robothondje").replace("🐾 Robothondje","🤖 Robothondje"):t;
 const _say=window.say;if(typeof _say==="function")window.say=function(t,...r){return _say.call(this,fix(t),...r)};
 const _toast=window.toast;if(typeof _toast==="function")window.toast=function(t,...r){return _toast.call(this,fix(t),...r)};
+})();
+
+/* ===== Gestolen/afgepakte spullen terugkopen met 40% korting ===== */
+(function(){
+const DISC=.6;
+function lostL(){if(!Array.isArray(S.lostB))S.lostB=[];return S.lostB}
+function note(ids,w){if(!ids.length)return;const L=lostL();let n=0;ids.forEach(id=>{if(!L.some(x=>x.id===id&&x.w===w)){L.push({id,w});n++}});if(n){save();setTimeout(()=>toast("🛒 Terugkopen kan in de shop met 40% korting!"),2600)}}
+// ruimteboeven
+const _steal=window.steal||steal;
+window.steal=function(w){let ids=[];try{ids=raidLoot(w).slice()}catch(e){}const r=_steal.apply(this,arguments);note(ids,w);return r};
+// politie/deurwaarders (S.take gaat naar 0 en S.inv wordt kleiner)
+let prev=[],lastTake=false,pw=0;
+setInterval(()=>{try{if(S.world!==pw){pw=S.world;prev=S.inv.slice();lastTake=!!S.take;return}
+ if(lastTake&&!S.take){const gone=prev.filter(i=>!S.inv.includes(i));note(gone,S.world)}
+ prev=S.inv.slice();lastTake=!!S.take}catch(e){}},200);
+// prijzen: verloren spullen kosten 60%
+function sync(){try{const L=lostL();let ch=0;
+ for(let i=L.length-1;i>=0;i--){const x=L[i],inv=x.w===S.world?S.inv:((S.stash[x.w]||{}).inv||[]);if(inv.includes(x.id)){L.splice(i,1);ch=1}}
+ WORLDS.forEach((W,wi)=>W.items.forEach(it=>{if(it.p0===undefined)it.p0=it.p;const lost=L.some(x=>x.id===it.id&&x.w===wi);const np=lost?Math.max(1,Math.round(it.p0*DISC)):it.p0;if(it.p!==np)it.p=np}));
+ if(ch)save()}catch(e){}}
+setInterval(sync,250);sync();
+// label in de shop
+const _shopR=window.shopR||shopR;
+window.shopR=function(){sync();const r=_shopR.apply(this,arguments);try{const L=lostL();document.querySelectorAll("#sl button[data-id]").forEach(b=>{if(L.some(x=>x.id===b.dataset.id&&x.w===S.world)){const t=b.parentNode.querySelector("b");if(t&&!t.dataset.tb){t.dataset.tb=1;t.textContent+=" ↩️ -40%"}b.textContent="TERUGKOPEN"}})}catch(e){}return r};
 })();
 
 </script>
