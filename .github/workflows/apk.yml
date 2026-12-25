@@ -8,6 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -18,13 +20,55 @@ jobs:
       - name: Project aanmaken
         run: |
           mkdir www
-          cp index.html www/index.html
+          # zips en losse bestanden, van oud naar nieuw: het nieuwste wint. Een zip mag dus ook "spel (1).zip" heten
+          git -c core.quotepath=off ls-files '*.zip' index.html extra.js 'stem*.js' | while IFS= read -r f; do
+            printf '%s\t%s\n' "$(git log -1 --format=%ct -- "$f")" "$f"
+          done | sort -s -n -k1,1 | cut -f2- > volgorde.txt
+          while IFS= read -r f; do
+            echo "+ $f"
+            case "$f" in
+              *.zip) unzip -o -j -q "$f" '*.html' '*.js' -d www || [ $? -eq 11 ] ;;
+              *) cp "$f" www/ ;;
+            esac
+          done < volgorde.txt
+          ls -la www
+          for n in index.html extra.js stem0.js stem1.js stem2.js stem3.js stem4.js stem5.js stem6.js stem7.js stem8.js stem9.js stemF.js stems.js; do
+            if [ ! -f "www/$n" ]; then echo "::error::Dit bestand mist nog: $n"; exit 1; fi
+          done
           echo '{"name":"alien-party","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^6.2.0","@capacitor/core":"^6.2.0"},"devDependencies":{"@capacitor/cli":"^6.2.0"}}' > package.json
-          echo '{"appId":"nl.alienparty.app","appName":"Alien Party","webDir":"www"}' > capacitor.config.json
+          echo '{"appId":"nl.alienparty.spel","appName":"Alien Party","webDir":"www"}' > capacitor.config.json
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Camera toestaan voor aliens ruilen
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>#' $M
+          grep CAMERA $M
+      - name: APK bouwen, altijd met dezelfde handtekening
+        env:
+          SLEUTEL: ${{ secrets.SLEUTEL }}
+        run: |
+          cd android
+          chmod +x gradlew
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" app/build.gradle
+          if [ -z "$SLEUTEL" ]; then
+            echo "::error::De sleutel ontbreekt. Zet hem bij Settings, Secrets and variables, Actions, met de naam SLEUTEL."
+            exit 1
+          fi
+          printf '%s' "$SLEUTEL" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/alien.p12"
+          ./gradlew assembleDebug \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/alien.p12" \
+            -Pandroid.injected.signing.store.password=alienparty13 \
+            -Pandroid.injected.signing.store.type=PKCS12 \
+            -Pandroid.injected.signing.key.alias=alien \
+            -Pandroid.injected.signing.key.password=alienparty13
+          rm "$RUNNER_TEMP/alien.p12"
+      - name: Handtekening controleren
+        run: |
+          A=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          "$A" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee cert.txt
+          grep -q "CN=Alien Party" cert.txt
       - uses: actions/upload-artifact@v4
         with:
           name: alien-party-apk
