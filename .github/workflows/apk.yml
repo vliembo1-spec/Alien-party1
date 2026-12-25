@@ -27,11 +27,13 @@ jobs:
           while IFS= read -r f; do
             echo "+ $f"
             case "$f" in
-              *.zip) unzip -o -j -q "$f" '*.html' '*.js' -d www || [ $? -eq 11 ] ;;
+              *.zip) unzip -o -j -q "$f" '*.html' '*.js' 'icoon_*.png' -d www || [ $? -eq 11 ] ;;
               *) cp "$f" www/ ;;
             esac
           done < volgorde.txt
-          ls -la www
+          mkdir icoon
+          mv www/icoon_*.png icoon/ 2>/dev/null || true
+          ls -la www icoon
           for n in index.html extra.js stem0.js stem1.js stem2.js stem3.js stem4.js stem5.js stem6.js stem7.js stem8.js stem9.js stemF.js stems.js; do
             if [ ! -f "www/$n" ]; then echo "::error::Dit bestand mist nog: $n"; exit 1; fi
           done
@@ -45,6 +47,22 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>#' $M
           grep CAMERA $M
+      - name: Alien-logo op de app zetten
+        run: |
+          for n in voor achter vol rond; do
+            if [ ! -f "icoon/icoon_$n.png" ]; then echo "::error::Dit plaatje mist nog: icoon_$n.png (zit in spel.zip)"; exit 1; fi
+          done
+          R=android/app/src/main/res
+          rm -f $R/mipmap-*/ic_launcher*.png $R/drawable*/splash.png
+          cp icoon/icoon_vol.png    $R/mipmap-xxxhdpi/ic_launcher.png
+          cp icoon/icoon_rond.png   $R/mipmap-xxxhdpi/ic_launcher_round.png
+          cp icoon/icoon_voor.png   $R/mipmap-xxxhdpi/ic_launcher_foreground.png
+          cp icoon/icoon_achter.png $R/mipmap-xxxhdpi/ic_launcher_back.png
+          sed -i 's#@color/ic_launcher_background#@mipmap/ic_launcher_back#' $R/mipmap-anydpi-v26/ic_launcher.xml $R/mipmap-anydpi-v26/ic_launcher_round.xml
+          grep -q ic_launcher_back $R/mipmap-anydpi-v26/ic_launcher.xml
+          echo '<?xml version="1.0" encoding="utf-8"?><shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#8ff0dc"/></shape>' > $R/drawable/splash.xml
+          sed -i 's#<item name="android:background">@drawable/splash</item>#&<item name="windowSplashScreenBackground">\#8ff0dc</item>#' $R/values/styles.xml
+          grep -q windowSplashScreenBackground $R/values/styles.xml
       - name: APK bouwen, altijd met dezelfde handtekening
         env:
           SLEUTEL: ${{ secrets.SLEUTEL }}
