@@ -63,6 +63,40 @@ jobs:
           echo '<?xml version="1.0" encoding="utf-8"?><shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#8ff0dc"/></shape>' > $R/drawable/splash.xml
           sed -i 's#<item name="android:background">@drawable/splash</item>#&<item name="windowSplashScreenBackground">\#8ff0dc</item>#' $R/values/styles.xml
           grep -q windowSplashScreenBackground $R/values/styles.xml
+      - name: Terugknop van de telefoon koppelen
+        run: |
+          cat > android/app/src/main/java/nl/alienparty/spel/MainActivity.java <<'JAVA'
+          package nl.alienparty.spel;
+
+          import android.os.Bundle;
+          import androidx.activity.OnBackPressedCallback;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                      @Override
+                      public void handleOnBackPressed() {
+                          final OnBackPressedCallback ik = this;
+                          if (bridge == null || bridge.getWebView() == null) {
+                              finish();
+                              return;
+                          }
+                          // het spel sluit zelf het bovenste menu en zegt dan 1
+                          bridge.getWebView().evaluateJavascript("window.terugKnop?window.terugKnop():0", antwoord -> {
+                              if ("1".equals(antwoord)) return;
+                              ik.setEnabled(false);
+                              getOnBackPressedDispatcher().onBackPressed();
+                              ik.setEnabled(true);
+                          });
+                      }
+                  });
+              }
+          }
+          JAVA
+          cat android/app/src/main/java/nl/alienparty/spel/MainActivity.java
       - name: APK bouwen, altijd met dezelfde handtekening
         env:
           SLEUTEL: ${{ secrets.SLEUTEL }}
