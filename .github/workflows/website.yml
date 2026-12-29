@@ -1,0 +1,71 @@
+name: Website alienparty.nl
+on:
+  push:
+    branches: [main]
+    paths: ['site*.zip', '.github/workflows/website.yml']
+  workflow_run:
+    workflows: ["Build APK"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  # de nieuwste app klaarzetten achter de downloadknop
+  app:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: app
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Nieuwste app achter de downloadknop zetten
+        run: |
+          R=$(gh run list --workflow apk.yml --branch main --event push --status success --limit 1 --json databaseId,number,headSha --jq '.[0]|"\(.databaseId) \(.number) \(.headSha)"')
+          read -r ID NR SHA <<< "$R"
+          echo "bouw $NR"
+          if [ -z "$NR" ] || [ "$ID" = null ]; then echo "::error::Er is nog geen app gebouwd"; exit 1; fi
+          if gh release view "app-$NR" >/dev/null 2>&1; then echo "Staat er al"; exit 0; fi
+          gh run download "$ID" -n alien-party-apk -D app
+          mv app/app-debug.apk alien-party.apk
+          ls -la alien-party.apk
+          gh release create "app-$NR" alien-party.apk --target "$SHA" --latest --title "Alien Party $NR" --notes "De nieuwste app. Download hem op https://alienparty.nl"
+          gh release list --limit 50 --json tagName,createdAt --jq 'sort_by(.createdAt)|reverse|.[3:][].tagName' | while IFS= read -r t; do gh release delete "$t" --yes --cleanup-tag; done
+  website:
+    if: github.event_name != 'workflow_run'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: website
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.zet.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Website uitpakken, de nieuwste site.zip wint
+        run: |
+          Z=$(git -c core.quotepath=off ls-files 'site*.zip' | while IFS= read -r f; do printf '%s\t%s\n' "$(git log -1 --format=%ct -- "$f")" "$f"; done | sort -s -n -k1,1 | tail -1 | cut -f2-)
+          if [ -z "$Z" ]; then echo "::error::site.zip mist nog"; exit 1; fi
+          echo "+ $Z"
+          mkdir uit
+          unzip -q "$Z" -d uit
+          mv uit/site.htm uit/index.html
+          cp uit/index.html uit/404.html
+          ls -la uit
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: uit
+      - id: zet
+        uses: actions/deploy-pages@v4
