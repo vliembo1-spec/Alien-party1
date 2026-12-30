@@ -2,6 +2,8 @@ name: Build APK
 on:
   push:
     branches: [main]
+    # alleen een nieuwe app bouwen als er iets aan het spel verandert, niet bij een nieuwe website
+    paths: ['*.zip', '!site*.zip', 'index.html', 'extra.js', 'stem*.js', '.github/workflows/apk.yml']
   workflow_dispatch:
 jobs:
   build:
