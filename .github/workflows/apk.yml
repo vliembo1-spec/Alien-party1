@@ -37,6 +37,9 @@ jobs:
           for n in index.html extra.js stem0.js stem1.js stem2.js stem3.js stem4.js stem5.js stem6.js stem7.js stem8.js stem9.js stemF.js stems.js; do
             if [ ! -f "www/$n" ]; then echo "::error::Dit bestand mist nog: $n"; exit 1; fi
           done
+          # het nummer van deze app, zodat het spel weet of er een nieuwere is
+          printf '\nwindow.APPVERSIE=%s;\n' "${{ github.run_number }}" >> www/extra.js
+          tail -c 40 www/extra.js
           echo '{"name":"alien-party","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^6.2.0","@capacitor/core":"^6.2.0"},"devDependencies":{"@capacitor/cli":"^6.2.0"}}' > package.json
           echo '{"appId":"nl.alienparty.spel","appName":"Alien Party","webDir":"www"}' > capacitor.config.json
       - run: npm install

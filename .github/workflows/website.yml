@@ -35,7 +35,6 @@ jobs:
           mv app/app-debug.apk alien-party.apk
           ls -la alien-party.apk
           gh release create "app-$NR" alien-party.apk --target "$SHA" --latest --title "Alien Party $NR" --notes "De nieuwste app. Download hem op https://alienparty.nl"
-          gh release list --limit 50 --json tagName,createdAt --jq 'sort_by(.createdAt)|reverse|.[3:][].tagName' | while IFS= read -r t; do gh release delete "$t" --yes --cleanup-tag; done
   website:
     if: github.event_name != 'workflow_run'
     permissions:
