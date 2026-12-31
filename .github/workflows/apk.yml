@@ -75,13 +75,53 @@ jobs:
           package nl.alienparty.spel;
 
           import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.view.WindowManager;
           import androidx.activity.OnBackPressedCallback;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
+              // het scherm blijft aan tijdens het spelen; na 10 minuten niks aanraken mag het weer uit
+              private final Handler klok = new Handler(Looper.getMainLooper());
+              private boolean aan = false;
+              private final Runnable schermUit = () -> {
+                  aan = false;
+                  getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+              };
+
+              private void schermAan() {
+                  klok.removeCallbacks(schermUit);
+                  if (!aan) {
+                      aan = true;
+                      getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  }
+                  klok.postDelayed(schermUit, 10 * 60 * 1000L);
+              }
+
+              // elke aanraking zet de 10 minuten weer op nul
+              @Override
+              public void onUserInteraction() {
+                  super.onUserInteraction();
+                  schermAan();
+              }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  schermAan();
+              }
+
+              @Override
+              public void onDestroy() {
+                  klok.removeCallbacks(schermUit);
+                  super.onDestroy();
+              }
+
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  schermAan();
                   getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                       @Override
                       public void handleOnBackPressed() {
