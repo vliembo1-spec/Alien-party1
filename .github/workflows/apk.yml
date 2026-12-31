@@ -65,9 +65,10 @@ jobs:
           cp icoon/icoon_achter.png $R/mipmap-xxxhdpi/ic_launcher_back.png
           sed -i 's#@color/ic_launcher_background#@mipmap/ic_launcher_back#' $R/mipmap-anydpi-v26/ic_launcher.xml $R/mipmap-anydpi-v26/ic_launcher_round.xml
           grep -q ic_launcher_back $R/mipmap-anydpi-v26/ic_launcher.xml
-          echo '<?xml version="1.0" encoding="utf-8"?><shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#8ff0dc"/></shape>' > $R/drawable/splash.xml
-          sed -i 's#<item name="android:background">@drawable/splash</item>#&<item name="windowSplashScreenBackground">\#8ff0dc</item>#' $R/values/styles.xml
+          echo '<?xml version="1.0" encoding="utf-8"?><shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#123b4c"/></shape>' > $R/drawable/splash.xml
+          sed -i 's#<item name="android:background">@drawable/splash</item>#&<item name="windowSplashScreenBackground">\#123b4c</item><item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>#' $R/values/styles.xml
           grep -q windowSplashScreenBackground $R/values/styles.xml
+          grep -q windowSplashScreenAnimatedIcon $R/values/styles.xml
       - name: Terugknop van de telefoon koppelen
         run: |
           cat > android/app/src/main/java/nl/alienparty/spel/MainActivity.java <<'JAVA'
