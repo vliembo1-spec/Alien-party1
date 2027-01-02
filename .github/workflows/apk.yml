@@ -175,7 +175,7 @@ jobs:
                           zet();
                           getActivity().setRequestedOrientation(aan
                               ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                              : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                              : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
                       }
                       call.resolve();
                   });
@@ -218,6 +218,10 @@ jobs:
               }
           }
           JAVA
+          # het spel staat altijd rechtop, alleen de FLITS mag liggend
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#android:name=".MainActivity"#android:name=".MainActivity" android:screenOrientation="portrait"#' $M
+          grep -q 'screenOrientation="portrait"' $M
           grep -q 'registerPlugin(SchermPlugin.class)' android/app/src/main/java/nl/alienparty/spel/MainActivity.java
       - name: APK bouwen, altijd met dezelfde handtekening
         env:
